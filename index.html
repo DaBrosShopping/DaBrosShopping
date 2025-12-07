@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DaBros Shopping</title>
+  <style>
+    :root{
+      --bg: #0d0d0d;
+      --card: #141414;
+      --gold: #d4af37;
+      --muted: #ccc;
+    }
+    *{box-sizing:border-box}
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: #f5f5f5;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    header {
+      width: 100%;
+      background: #111;
+      padding: 18px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 1px;
+      border-bottom: 2px solid var(--gold);
+    }
+    .product-area {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      padding: 18px;
+      max-width: 1100px;
+      margin: 18px auto;
+    }
+    .product {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(212,175,55,0.12);
+      border: 1px solid #222;
+      transition: 0.18s;
+      text-align: center;
+    }
+    .product:hover{ transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,0.6); }
+    .product img { width: 92%; height: 180px; object-fit: cover; border-radius: 8px; display:block; margin: 8px auto; }
+    .product h3 { margin: 8px 0 4px; font-size: 18px; color: var(--gold); }
+    .product p { margin: 4px 0 10px; font-size: 15px; color: var(--muted); }
+    .product .btn { width:100%; padding:9px; border:none; border-radius:8px; cursor:pointer; font-weight:700; }
+    .addToCartBtn { background: var(--gold); color:#000; }
+    .delBtn { margin-top:8px; background:#900; color:#fff; }
+
+    /* floating buttons */
+    #adminAddBtn, #checkoutBtn {
+      position: fixed;
+      bottom: 18px;
+      padding: 12px 16px;
+      background: #111;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 0 12px rgba(212,175,55,0.2);
+      z-index: 60;
+    }
+    #adminAddBtn { right: 18px; }
+    #checkoutBtn {
+      left: 18px;
+      background: var(--gold);
+      color:#000;
+      border: none;
+      font-weight:700;
+    }
+
+    /* modal */
+    .modal-backdrop {
+      position: fixed; inset:0; background: rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:70;
+    }
+    .modal {
+      width: min(480px, 95%);
+      background: #0f0f0f;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid #222;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+    }
+    .modal h2 { margin:0 0 10px; color:var(--gold); font-size:20px; }
+    .field { margin:10px 0; display:flex; flex-direction:column; gap:6px; }
+    .field input[type="text"], .field input[type="number"], .field input[type="password"]{
+      background:#0b0b0b; border:1px solid #222; color:#fff; padding:10px; border-radius:8px; outline:none;
+    }
+    .row { display:flex; gap:10px; }
+    .small { width:100px; }
+    .preview-img { width:120px; height:80px; object-fit:cover; border-radius:8px; border:1px solid #222; display:block; }
+    .modal .actions { display:flex; gap:8px; margin-top:12px; justify-content:flex-end; }
+    .ghost { background:transparent; border:1px solid #444; color:var(--gold); padding:9px 12px; border-radius:8px; cursor:pointer; }
+    .primary { background:var(--gold); color:#000; border:none; padding:9px 12px; border-radius:8px; cursor:pointer; font-weight:700; }
+
+    /* small responsive adjustments */
+    @media (max-width:420px){
+      .product img { height:140px; }
+      .preview-img{ width:100px; height:70px;}
+    }
+
+    /* tiny info */
+    .hint { font-size:13px; color:#999; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <header>DaBros Shopping</header>
+
+  <main>
+    <div class="product-area" id="productContainer"></div>
+  </main>
+
+  <!-- Floating buttons -->
+  <button id="adminAddBtn">Add New Watch</button>
+  <button id="checkoutBtn">Proceed to Pay on WhatsApp</button>
+
+  <!-- Modal for adding product -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>Add New Watch</h2>
+
+      <div class="field">
+        <label style="color:#bbb;">Admin PIN</label>
+        <input id="pinInput" type="password" placeholder="Enter admin PIN">
+      </div>
+
+      <div class="field">
+        <label style="color:#bbb;">Watch Name</label>
+        <input id="nameInput" type="text" placeholder="e.g. G-Shock Classic">
+      </div>
+
+      <div class="field row">
+        <div style="flex:1">
+          <label style="color:#bbb;">Price (₹)</label>
+          <input id="priceInput" type="number" placeholder="e.g. 2499">
+        </div>
+        <div style="width:130px; text-align:center;">
+          <label style="color:#bbb;">Preview</label>
+          <img id="imgPreview" class="preview-img" src="" alt="preview" style="display:none;">
+        </div>
+      </div>
+
+      <div class="field">
+        <label style="color:#bbb;">Image URL</label>
+        <input id="imgUrlInput" type="text" placeholder="https://i.ibb.co/xxxxx.png">
+        <div class="hint">Use imgbb/postimages and paste the DIRECT link (ends with .jpg/.png/.webp)</div>
+      </div>
+
+      <div class="actions">
+        <button class="ghost" id="cancelBtn">Cancel</button>
+        <button class="primary" id="saveBtn">Add Watch</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Admin PIN (change if you want)
+    const adminPIN = "3882";
+
+    // Elements
+    const adminAddBtn = document.getElementById("adminAddBtn");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const pinInput = document.getElementById("pinInput");
+    const nameInput = document.getElementById("nameInput");
+    const priceInput = document.getElementById("priceInput");
+    const imgUrlInput = document.getElementById("imgUrlInput");
+    const imgPreview = document.getElementById("imgPreview");
+    const productContainer = document.getElementById("productContainer");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+
+    // Storage key
+    const STORAGE_KEY = "dabros_products_v1";
+
+    // Cart
+    let cart = [];
+
+    // Load saved products
+    function loadProducts(){
+      productContainer.innerHTML = "";
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const products = raw ? JSON.parse(raw) : [];
+      products.forEach((p, idx) => {
+        productContainer.appendChild(createProductCard(p, idx));
+      });
+    }
+
+    // Save products list
+    function saveProducts(products){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    }
+
+    // Create DOM card
+    function createProductCard(product, index){
+      const card = document.createElement("div");
+      card.className = "product";
+      card.innerHTML = `
+        <img src="${escapeHtml(product.img)}" alt="${escapeHtml(product.name)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22150%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23121212%22/></svg>'">
+        <h3>${escapeHtml(product.name)}</h3>
+        <p>₹${escapeHtml(product.price)}</p>
+        <button class="btn addToCartBtn">Add to Cart</button>
+        <button class="btn delBtn">Delete Watch</button>
+      `;
+
+      // Add to cart handler
+      card.querySelector(".addToCartBtn").onclick = () => {
+        cart.push({ ...product });
+        alert(product.name + " added to cart!");
+      };
+
+      // Delete handler: prompt for PIN
+      card.querySelector(".delBtn").onclick = () => {
+        const pinCheck = prompt("Enter Admin PIN to delete:");
+        if (pinCheck !== adminPIN) return alert("Wrong PIN");
+        // remove from storage
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const products = raw ? JSON.parse(raw) : [];
+        products.splice(index, 1);
+        saveProducts(products);
+        loadProducts();
+      };
+
+      return card;
+    }
+
+    // Utility: sanitize simple text insertion (not a full XSS shield, but okay for local usage)
+    function escapeHtml(text){
+      if (typeof text !== "string") return text;
+      return text.replace(/[&<>"'`]/g, function(m) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',"`":'&#96;'}[m];
+      });
+    }
+
+    // Open modal
+    adminAddBtn.onclick = () => {
+      pinInput.value = "";
+      nameInput.value = "";
+      priceInput.value = "";
+      imgUrlInput.value = "";
+      imgPreview.style.display = "none";
+      imgPreview.src = "";
+      modalBackdrop.style.display = "flex";
+      pinInput.focus();
+    };
+
+    // Close modal
+    cancelBtn.onclick = () => modalBackdrop.style.display = "none";
+
+    // Live preview for image URL
+    imgUrlInput.addEventListener("input", () => {
+      const url = imgUrlInput.value.trim();
+      if (isValidImageURL(url)) {
+        imgPreview.src = url;
+        imgPreview.style.display = "block";
+      } else {
+        imgPreview.style.display = "none";
+        imgPreview.src = "";
+      }
+    });
+
+    // Save product
+    saveBtn.onclick = () => {
+      const pin = pinInput.value.trim();
+      const name = nameInput.value.trim();
+      const price = priceInput.value.trim();
+      const img = imgUrlInput.value.trim();
+
+      if (pin !== adminPIN) return alert("Wrong PIN");
+      if (!name || !price || !img) return alert("All fields required");
+
+      if (!isValidImageURL(img)) return alert("Please paste a valid direct image URL (ends with .jpg/.png/.webp)");
+
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const products = raw ? JSON.parse(raw) : [];
+      products.push({ name, price, img });
+      saveProducts(products);
+      loadProducts();
+      modalBackdrop.style.display = "none";
+      alert("Watch added!");
+    };
+
+    // Validate direct image URL (simple)
+    function isValidImageURL(url){
+      if (!url) return false;
+      try {
+        const u = new URL(url);
+        return (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i).test(u.pathname);
+      } catch(e) {
+        return false;
+      }
+    }
+
+    // Checkout -> WhatsApp
+    checkoutBtn.onclick = () => {
+      if (cart.length === 0) return alert("Cart is empty");
+      let message = "Hello! I want to buy these watches:%0A%0A";
+      cart.forEach((item, i) => {
+        message += `${i + 1}. ${encodeURIComponent(item.name)} - ₹${encodeURIComponent(item.price)}%0A`;
+      });
+      message += "%0APlease send GPay link.";
+      // change phone number if needed (country code + number)
+      const phoneNumber = "918078265168";
+      window.open(`https://wa.me/${phoneNumber}?text=${message}`, "_blank");
+    };
+
+    // Load products at start
+    loadProducts();
+
+    // If user opens modal and clicks outside modal, close it
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.style.display = "none";
+    });
+
+    // Optional: keyboard submit (Enter on inputs)
+    [pinInput, nameInput, priceInput, imgUrlInput].forEach(inp => {
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") saveBtn.click();
+      });
+    });
+
+    // Small note: keep an eye on imgbb direct link format; must be direct image URL.
+  </script>
+</body>
+</html>
